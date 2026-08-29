@@ -1,5 +1,192 @@
+# services:
+#   redis:
+#     image: redis
+#     ports:
+#       - 6379:6379
+
 services:
+
+  # =========================
+  # REDIS
+  # =========================
   redis:
-    image: redis
+    image: redis:7-alpine
+    container_name: vertex-redis
+    restart: unless-stopped
     ports:
-      - 6379:6379
+      - "6379:6379"
+
+
+  # =========================
+  # API GATEWAY
+  # =========================
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+
+    container_name: vertex-gateway
+
+    ports:
+      - "8000:8000"
+
+    env_file:
+      - ./gateway/.env
+
+    environment:
+      AUTH_SERVICE: http://auth:8001
+      PROJECT_SERVICE: http://project:8002
+      FILE_SERVICE: http://file:8003
+      TERMINAL_SERVICE: http://terminal:8004
+      AI_SERVICE: http://ai:8005
+      PAYMENT_SERVICE: http://payment:8006
+      REDIS_URL: redis://redis:6379
+
+    depends_on:
+      - redis
+      - auth
+      - project
+      - file
+      - terminal
+      - ai
+      - payment
+
+    restart: unless-stopped
+
+
+  # =========================
+  # AUTH
+  # =========================
+  auth:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+
+    container_name: vertex-auth
+
+    env_file:
+      - ./services/auth/.env
+
+    environment:
+      MONGODB_URI: mongodb://host.docker.internal:27017/auth
+      REDIS_URL: redis://redis:6379
+
+    depends_on:
+      - redis
+
+    restart: unless-stopped
+
+
+  # =========================
+  # PROJECT
+  # =========================
+  project:
+    build:
+      context: .
+      dockerfile: services/project/Dockerfile
+
+    container_name: vertex-project
+
+    env_file:
+      - ./services/project/.env
+
+    environment:
+      MONGODB_URI: mongodb://host.docker.internal:27017/project
+      REDIS_URL: redis://redis:6379
+
+    depends_on:
+      - redis
+
+    restart: unless-stopped
+
+
+  # =========================
+  # FILE
+  # =========================
+  file:
+    build:
+      context: .
+      dockerfile: services/file/Dockerfile
+
+    container_name: vertex-file
+
+    env_file:
+      - ./services/file/.env
+
+    environment:
+      REDIS_URL: redis://redis:6379
+
+    depends_on:
+      - redis
+
+    restart: unless-stopped
+
+
+  # =========================
+  # TERMINAL
+  # =========================
+  terminal:
+    build:
+      context: .
+      dockerfile: services/terminal/Dockerfile
+
+    container_name: vertex-terminal
+
+    env_file:
+      - ./services/terminal/.env
+
+    environment:
+      FILE_SERVICE_URL: http://file:8003
+
+    depends_on:
+      - file
+
+    restart: unless-stopped
+
+
+  # =========================
+  # AI
+  # =========================
+  ai:
+    build:
+      context: .
+      dockerfile: services/ai/Dockerfile
+
+    container_name: vertex-ai
+
+    env_file:
+      - ./services/ai/.env
+
+    environment:
+      AUTH_SERVICE_URL: http://auth:8001
+      FILE_SERVICE_URL: http://file:8003
+
+    depends_on:
+      - auth
+      - file
+
+    restart: unless-stopped
+
+
+  # =========================
+  # PAYMENT
+  # =========================
+  payment:
+    build:
+      context: .
+      dockerfile: services/payment/Dockerfile
+
+    container_name: vertex-payment
+
+    env_file:
+      - ./services/payment/.env
+
+    environment:
+      REDIS_URL: redis://redis:6379
+      AUTH_SERVICE_URL: http://auth:8001
+
+    depends_on:
+      - redis
+      - auth
+
+    restart: unless-stopped
