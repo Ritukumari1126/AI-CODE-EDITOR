@@ -4,7 +4,7 @@ dotenv.config()
 import connectDb from "./config/db.js"
 import router from "./routes/payment.route.js"
 
-const port =process.env.PORT
+const port =process.env.PORT || 8006
 
 const app=express()
 app.use(express.json())
