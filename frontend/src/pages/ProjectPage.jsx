@@ -9,7 +9,7 @@ import Editor from "../components/Editor";
 import Preview from "../components/Preview";
 import TopBar from "../components/TopBar";
 import ActivityBar from "../components/ActivityBar";
-import AiChat from "../components/AIChat";
+import AiChat from "../components/AiChat";
 import BottomPanel from "../components/BottomPanel";
 
 import { getTree } from "../features/file";
